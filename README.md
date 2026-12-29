@@ -158,7 +158,7 @@ The code doesn't store searches. Nginx access logs do record them, along with vi
 node --test
 ```
 
-You only need this if you change the code. It needs Node.js 20 or later and nothing else.
+You only need this if you change the code. It needs Node.js 22 or later and nothing else.
 
 If you change a file in `site/`, update the `?v=` number in `index.html` so visitors get the new copy.
 
