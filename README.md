@@ -1,6 +1,4 @@
-# UBO Finder
-
-[![Buy me a coffee at ko-fi.com](https://storage.ko-fi.com/cdn/kofi3.png?v=6)](https://ko-fi.com/christianjameswatkins)
+# UBO Finder <a href='https://ko-fi.com/christianjameswatkins' target='_blank'><img height='35' align='right' style='border:0px;height:46px;' src='https://storage.ko-fi.com/cdn/kofi1.png?v1' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
 
 A website you host on your own server that traces who ultimately owns a UK company. Enter a company name or number, and it follows each corporate owner through the [Companies House API](https://developer.company-information.service.gov.uk/) until every route ends.
 
