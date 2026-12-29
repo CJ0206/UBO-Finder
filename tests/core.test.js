@@ -1,5 +1,5 @@
 'use strict';
-/* Run with: node --test    (Node 20 or later, nothing to install)
+/* Run with: node --test    (Node 22 or later, nothing to install)
  * All companies and people here are invented. */
 const test = require('node:test');
 const assert = require('node:assert');
