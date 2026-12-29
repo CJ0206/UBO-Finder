@@ -1,96 +1,175 @@
-# UBO-Finder <a href='https://ko-fi.com/christianjameswatkins' target='_blank'><img height='35' align='right' style='border:0px;height:46px;' src='https://storage.ko-fi.com/cdn/kofi1.png?v1' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
-This code usises Nginx as a host, and the UK Companies House API to search recursively for the UBO/PSC structure of a company using its Companies House number.
+# UBO Finder
 
-The results returned will be limited to the data quality contained within Copmpanies House, I have tried to mitigate issues I have found within the [ubo.js](ubo.js) code but I can't mitigate for all of their data quality issues.
+[![Buy me a coffee at ko-fi.com](https://storage.ko-fi.com/cdn/kofi3.png?v=6)](https://ko-fi.com/christianjameswatkins)
 
-If there is no PSC on Companies House, or the structure goes to a forreign registered entity the recursive search will end and an appropriate message should be displayed.
+A website you host on your own server that traces who ultimately owns a UK company. Enter a company name or number, and it follows each corporate owner through the [Companies House API](https://developer.company-information.service.gov.uk/) until every route ends.
 
-The data returned will be displayed within the web console, so feel free to inspect the webpage, this will be cleared if the `Reset` button is clicked.
+- Follows parent companies at any depth, and stops safely when companies own each other
+- Matches inconsistent countries and company numbers, and checks names so it doesn't follow the wrong company
+- Explains why a route ends: a person, overseas company, public body, another register or no owner listed
+- Downloads as PDF, Excel or CSV
+- Plain HTML, CSS and JavaScript, with no build step and no database
 
-When exporting to a .csv the data is split using `,`, so any `,` within the data returned may result in additional columns, this is less of an issue in the .pdf export which convets the table displayed on the webpage into a table within the pdf, although the page numbering is inconsistent as it tries to calculate the number of pages when generating the .pdf (you may see `1/1`, `2/2`, etc. instead of `1/2`, `2/2`, etc.).
+## What you need
 
-## Setting up the API
+- A server with [Nginx](https://nginx.org/) 1.18 or later
+- A free Companies House API key
 
-You will need to generate your own [Companies House API key](https://developer.company-information.service.gov.uk/get-started) and convert it to Base64
+This can't run on GitHub Pages or other static hosting. The API key must stay secret, so Nginx on your server adds it to each lookup and visitors never see it. A Raspberry Pi or small virtual server is enough.
 
-```
-echo -n "YOUR_API_KEY:" | base64
-```
+## Set it up
 
-When you have your converted key you will need to add it to your Nginx configuration:
-```
-    # Proxy API requests and add authentication
-    location /companies-house-api/ {
-        proxy_pass https://api.company-information.service.gov.uk/;
-        proxy_set_header Host api.company-information.service.gov.uk;
-        proxy_set_header Authorization "Basic AAAaAAA0AaAaAAAaAA00A0A0AAa00aAaAAAaAaAaAAA0AAaaAa==";  # Use your actual Base64-encoded API key
+These commands are for Debian, Ubuntu and Raspberry Pi OS.
 
-        # Allow CORS
-        add_header Access-Control-Allow-Origin *;
-        add_header Access-Control-Allow-Methods "GET, OPTIONS";
-        add_header Access-Control-Allow-Headers "Authorization, Content-Type";
+### 1. Get the files
 
-        # Handle preflight requests
-        if ($request_method = OPTIONS) {
-            return 204;
-        }
-    }
+On your server:
+
+```bash
+sudo git clone https://github.com/CJ0206/UBO-Finder.git /var/www/ubo-finder
 ```
 
-You can test this is working by running the following (replacing `AAAaAAA0AaAaAAAaAA00A0A0AAa00aAaAAAaAaAaAAA0AAaaAa` with your converted API key, and `http://192.168.1.111:8083` with your Nginx address):
+Or choose **Code**, then **Download ZIP** on GitHub, and unzip it to `/var/www/ubo-finder`. To update later, download it again and keep your `site/config.js` and `site/custom/`.
 
-```
-curl -H "Authorization: Basic AAAaAAA0AaAaAAAaAA00A0A0AAa00aAaAAAaAaAaAAA0AAaaAa==" "http://192.168.1.111:8083/companies-house-api/company/09601776/persons-with-significant-control"
-```
+### 2. Get an API key
 
-You should see an output similar to the below:
-```
-{"items_per_page":25,"items":[{"etag":"dab20106b703c0a978b7ec2b08399177c032030c","notified_on":"2017-05-20","country_of_residence":"United Kingdom","date_of_birth":{"month":3,"year":1983},"name":"Mr Pragnesh Modhwadia","name_elements":{"title":"Mr","surname":"Modhwadia","forename":"Pragnesh"},"links":{"self":"/company/09601776/persons-with-significant-control/individual/ThVvY0C_rPpkADN2R1jmeMkWDVc"},"nationality":"British","ceased":false,"kind":"individual-person-with-significant-control","address":{"address_line_1":"248a Marylebone Road","locality":"London","postal_code":"NW1 6BB","premises":"5th Floor  Grove House"},"natures_of_control":["ownership-of-shares-75-to-100-percent","voting-rights-75-to-100-percent"]}],"start_index":0,"total_results":1,"active_count":1,"ceased_count":0,"links":{"self":"/company/09601776/persons-with-significant-control"}}
-```
+1. Sign in or register on the [Companies House Developer Hub](https://developer.company-information.service.gov.uk/get-started).
+2. On [Your applications](https://developer.company-information.service.gov.uk/manage-applications), create an application for the live environment.
+3. Create a key for it and choose the **API key** type. If you restrict it to IP addresses, use your server's public address.
 
-## [index.html](index.html)
+### 3. Add your API key
 
-Please ensure you update the `<!-- Footer -->` section with your contact details (you may also want to remove my ko-fi link, but if you leave it there it would also be appreciated).
+Keep the key outside the website folder and out of Git.
 
-### If you use Google Analytics:
-
-You will need to update the `script.src` with you tag URL (i.e. `...`):
-```
-// Google tag (gtag.js)
-        (function() {
-            var script = document.createElement('script');
-            script.async = true;
-            script.src = "...";
-            document.head.appendChild(script);
-        })();
+```bash
+sudo cp /var/www/ubo-finder/nginx/ubo-finder-key.conf.example /etc/nginx/ubo-finder-key.conf
+sudo chown root:root /etc/nginx/ubo-finder-key.conf
+sudo chmod 600 /etc/nginx/ubo-finder-key.conf
 ```
 
-You will also need to update your gtag (i.e.  `...`):
-```
-        gtag('js', new Date());
-        gtag('config', '...');
-```
+Companies House uses the key as a username with a blank password, so it needs a colon on the end before encoding. This asks for your key without saving it in your command history:
 
-### If you do not use Google Analytics:
-To disable Google Analytics:
-1.  **In `index.html`:**
-    *   Remove the Google Analytics script block from the `<head>` section. This block starts with `<!-- Google Analytics -->` and includes the `gtag.js` loading and `gtag('config', '...');` calls.
-    *   Remove the cookie consent banner HTML from the end of the `<body>`. This is the `div` with `id="cookie-banner"`: `<!--- Google Analytic Consent ---> <div id="cookie-banner" ...>...</div>`.
-    *   Remove the cookie info link `<a id="showCookieInfo" href="#">Cookie Info</a>`.
-2.  **In `ubo.js` (Optional but Recommended for full removal):**
-    *   At the beginning of the IIFE in `ubo.js`, you will find a line: `gtag('consent', 'default', { ... });`. You can remove this line.
-    *   Further down in `ubo.js`, remove the section `// Function to show cookie information`
-    *   Remove the function `resetCookiePreferences()`
-    *   Within the `DOMContentLoaded` event listener, there are functions `allConsentGranted()` and `allConsentDeclined()` and logic that calls `gtag('consent', 'update', ...)` and handles `document.cookie.indexOf('cookies_accepted=true/false')`. While the cookie banner itself will be gone from HTML, to fully remove GA tracking calls, these JavaScript parts related to `gtag` could also be commented out or removed if you are comfortable editing JavaScript. However, simply removing the elements from `index.html` will prevent the banner from showing and the main GA script from loading.
-
-
-## [ubo.js](ubo.js)
-
-Replace `[BASE_URL]` in `ubo.js` with your base url (e.g. [ch.cjspi.co.uk](https://ch.cjspi.co.uk/)):
-```
-const BASE_URL = "https://[BASE_URL]/companies-house-api"; 
+```bash
+read -rsp "API key: " KEY; echo; printf '%s:' "$KEY" | base64 -w0; echo; unset KEY
 ```
 
-If you update the introduction in [index.html](index.html) you will also need to update `function resetForm()` in `ubo.js`.
+Open the file and replace `REPLACE_WITH_BASE64_KEY` with the result:
 
-You may also want to update `patchNotes()` to reflect any changes you make, I have tried to keep track of each of the changes I have made and iterate the version number as appropriate.
+```bash
+sudo nano /etc/nginx/ubo-finder-key.conf
+```
+
+Base64 is not encryption. Anyone who has the encoded text has your key.
+
+### 4. Set up Nginx
+
+```bash
+sudo cp /var/www/ubo-finder/nginx/ubo-finder.conf /etc/nginx/conf.d/
+sudo nano /etc/nginx/conf.d/ubo-finder.conf   # change server_name
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Check that it works, using your own address:
+
+```bash
+curl http://ubo.example.com/companies-house-api/company/00445790
+```
+
+You should get JSON that includes `"company_name":"TESCO PLC"`. You don't send the key yourself.
+
+Before you make the site public, add HTTPS, for example with [Certbot](https://certbot.eff.org/).
+
+### 5. Add your details (optional)
+
+The site works without this step. To add your name, logo, contact link, donation link or Google Analytics:
+
+```bash
+cd /var/www/ubo-finder/site
+sudo cp config.example.js config.js
+sudo nano config.js
+```
+
+Each setting is explained in the file. Without a `config.js`, the browser console shows one harmless 404 for it. Git ignores `config.js` and the `site/custom/` folder, so your details and images stay out of the repository. **Never put your API key in `config.js`**, because visitors can read it.
+
+## Google Analytics
+
+Analytics is off unless you set `gaId`. When it is on, visitors see a cookie banner, and Google's script loads only if they accept. If you add analytics another way, such as through Cloudflare, this banner doesn't control it. You are responsible for meeting the privacy rules that apply to you.
+
+## If the API is on another domain
+
+Set `apiBase` in `config.js` to its full address. Then allow only your site by adding this inside the lookup `location` in the Nginx file for the API:
+
+```nginx
+add_header Access-Control-Allow-Origin "https://ubo.example.com" always;
+```
+
+Also add the API's address to `connect-src` in the site's `Content-Security-Policy`. Don't use `*`, because it lets any website use your key's allowance.
+
+## Behind Cloudflare or another proxy
+
+Nginx sees the proxy's address, so all visitors share one speed limit. Set up Nginx's [real IP module](https://nginx.org/en/docs/http/ngx_http_realip_module.html) to fix this. Clear the proxy's cache after an update.
+
+## Update it
+
+```bash
+cd /var/www/ubo-finder && sudo git pull
+```
+
+Check [CHANGELOG.md](CHANGELOG.md), and compare `nginx/ubo-finder.conf` with your copy.
+
+## Problems
+
+| What you see | What to check |
+|---|---|
+| "The request was refused (401)" | The encoded key is wrong. Encode it again with the colon on the end |
+| "The request was refused (403)" | Your key's IP or domain restrictions |
+| "Companies House could not be reached" | Nginx is running, `apiBase` is right, and the server can reach the internet |
+| "The request limit has been reached" | Companies House allows 600 requests per 5 minutes for each application. Large groups use about 2 requests per company |
+| 404 for every lookup | The lookup `location` is in your Nginx file, and `apiBase` is `/companies-house-api` |
+| Nginx says a certificate file is missing | Your system keeps CA certificates elsewhere. Change `proxy_ssl_trusted_certificate` |
+| An old version still shows | Reload with Ctrl+F5, and clear any proxy cache |
+
+## What it can't do
+
+- Results are only as good as the records companies file. Check the [official register](https://find-and-update.company-information.service.gov.uk/) before you rely on them. This is not legal or compliance advice.
+- Percentages are the bands declared at each step. They are not a calculated share of the company searched.
+- Companies House holds no ownership data for most overseas companies, so those routes usually end there.
+- A search stops at 150 companies to protect your API allowance. Change `MAX_COMPANIES` in `site/ubo.js`.
+
+## People's information
+
+The site shows what Companies House publishes and can't hide or correct anyone's details. The homepage explains this and links to the official guidance on [removing personal details](https://www.gov.uk/guidance/removing-your-home-address-from-the-companies-house-register), [protecting your details](https://www.gov.uk/guidance/apply-to-protect-your-details-on-the-companies-house-register) and [contacting Companies House](https://www.gov.uk/find-contact-details-companies-house).
+
+The code doesn't store searches. Nginx access logs do record them, along with visitors' IP addresses, unless you turn that off.
+
+## What's in the repository
+
+| Path | Contents |
+|---|---|
+| `site/` | The website. This is the only folder Nginx should serve |
+| `site/ubo.js` | Clean-up rules, API requests, tracing and the page |
+| `site/ubo-exports.js` | PDF, Excel and CSV downloads |
+| `site/config.example.js` | Settings to copy to `config.js` |
+| `nginx/` | Server configuration and the API key template |
+| `tests/` | Automatic tests |
+| `docs/test-companies.md` | Real companies for checking unusual cases |
+
+## Tests
+
+```bash
+node --test
+```
+
+You only need this if you change the code. It needs Node.js 20 or later and nothing else.
+
+If you change a file in `site/`, update the `?v=` number in `index.html` so visitors get the new copy.
+
+## Support this project
+
+If you find it useful, you can [buy me a coffee on Ko-fi](https://ko-fi.com/christianjameswatkins). The website itself has no donation link unless you add your own in `config.js`.
+
+## Licence
+
+UBO Finder is free software under the [GNU General Public License v3](LICENSE). The included libraries and fonts have their own licences, listed in [licenses](licenses/README.md).
+
+This project is not affiliated with or endorsed by Companies House.

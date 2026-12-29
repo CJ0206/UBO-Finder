@@ -1,0 +1,3 @@
+# Copy to /etc/nginx/ubo-finder-key.conf, outside the website and this repository.
+# Replace REPLACE_WITH_BASE64_KEY. See "Add your API key" in README.md.
+proxy_set_header Authorization "Basic REPLACE_WITH_BASE64_KEY";

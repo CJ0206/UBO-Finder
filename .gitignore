@@ -1,0 +1,8 @@
+# Your own settings, logo and keys stay on your server
+site/config.js
+site/custom/
+*-key.conf
+*.key
+*.pem
+.env
+.DS_Store

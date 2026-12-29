@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UBO Finder</title>
+  <meta name="description" content="Trace the ownership of any UK company through its parent companies, using Companies House data.">
+  <meta name="color-scheme" content="dark light">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <script src="theme.js?v=1.4.3"></script>
+  <link rel="stylesheet" href="style.css?v=1.4.3">
+  <script src="config.js" defer></script>
+  <script src="ubo-exports.js?v=1.4.3" defer></script>
+  <script src="ubo.js?v=1.4.3" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="masthead">
+    <header class="wrap topbar">
+      <a class="brand" href="./"><img id="brandLogo" src="logo.svg" alt="" height="36"><span id="brandName">UBO Finder</span></a>
+      <button type="button" class="quiet" id="themeToggle">Light theme</button>
+    </header>
+    <div class="wrap hero">
+      <div class="hero-main">
+        <h1>Find out who ultimately owns a UK company</h1>
+        <form id="searchForm" role="search" novalidate>
+          <label for="companyQuery">Company name or number</label>
+          <div class="field">
+            <input type="text" id="companyQuery" maxlength="160" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="queryHint">
+            <button type="submit" class="primary" id="searchButton">Search</button>
+            <button type="button" class="quiet" id="resetButton">Reset</button>
+          </div>
+          <p id="queryHint">For example 01234567 or SC123456. Spaces and missing zeros are fine.</p>
+          <p class="examples">Try an example:
+            <button type="button" class="link" data-number="00233462">John Lewis</button>
+            <button type="button" class="link" data-number="03977902">Google UK</button>
+            <button type="button" class="link" data-number="04402220">Network Rail</button>
+          </p>
+        </form>
+      </div>
+      <figure class="sample" aria-label="Illustration of an ownership chain: a company owned by a parent company, which is owned by a person and an overseas company">
+        <ul class="tree" aria-hidden="true">
+          <li><span class="node root">Company you search</span>
+            <ul><li><span class="node">Parent company</span>
+              <ul><li><span class="node end">Individual</span></li><li><span class="node end">Overseas company</span></li></ul>
+            </li></ul>
+          </li>
+        </ul>
+      </figure>
+    </div>
+  </div>
+
+  <main class="wrap" id="main" tabindex="-1">
+    <div id="progress" class="progress" hidden>
+      <p id="progressText" role="status"></p>
+      <button type="button" class="secondary" id="cancelButton">Cancel search</button>
+    </div>
+    <div id="results"></div>
+    <div id="intro" class="intro">
+      <section>
+        <h2>How it works</h2>
+        <ol class="steps">
+          <li><h3>Search for a company</h3><p>Enter a name or number. Any company on the UK register will work.</p></li>
+          <li><h3>We follow the owners</h3><p>If a UK company owns it, we look that company up too, and keep going up the chain.</p></li>
+          <li><h3>See who's at the top</h3><p>Get a structure diagram with shares, votes and past owners. Download it as PDF, Excel or CSV.</p></li>
+        </ol>
+      </section>
+      <section>
+        <h2>Where a route can end</h2>
+        <dl class="endings">
+          <div><dt>A person</dt><dd>Someone with significant control. A few names are protected by law and can't be shown.</dd></div>
+          <div><dt>An overseas company</dt><dd>Companies House holds no ownership data for most of these.</dd></div>
+          <div><dt>A public body</dt><dd>Such as a government department or a council.</dd></div>
+          <div><dt>Another register</dt><dd>Building societies and many charities are registered elsewhere.</dd></div>
+          <div><dt>No owner listed</dt><dd>We show the reason if the company has given one. Some listed companies are exempt.</dd></div>
+          <div><dt>A loop</dt><dd>Some companies own each other. We show the loop and stop.</dd></div>
+        </dl>
+      </section>
+      <section id="yourInfo" class="your-info">
+        <h2>Where the information comes from</h2>
+        <div class="info-text">
+          <p>UBO Finder shows what Companies House publishes. Each search asks for the current public record, mainly the persons with significant control (PSC) register, and links it together. Companies file these details themselves, so check the <a href="https://find-and-update.company-information.service.gov.uk/" target="_blank" rel="noopener">official record</a> before you rely on them.</p>
+          <p><strong>We can't filter, hide, correct or remove anyone's details.</strong> Only Companies House can change what is on the public register. When it does, new searches here will show the updated record. Files that people have already downloaded won't change.</p>
+          <h3>If your details are shown</h3>
+          <ul>
+            <li><a href="https://www.gov.uk/guidance/removing-your-home-address-from-the-companies-house-register" target="_blank" rel="noopener">Remove personal details from the register</a>, such as a home address or signature.</li>
+            <li><a href="https://www.gov.uk/guidance/apply-to-protect-your-details-on-the-companies-house-register" target="_blank" rel="noopener">Apply to protect your details</a> if you or someone you live with is at serious risk of violence or intimidation. This can hide all of a PSC's information.</li>
+            <li><a href="https://www.gov.uk/guidance/apply-to-protect-your-details-on-the-register-of-overseas-entities" target="_blank" rel="noopener">Protect your details on the Register of Overseas Entities</a> if you are linked to an overseas entity.</li>
+            <li><a href="https://www.gov.uk/find-contact-details-companies-house" target="_blank" rel="noopener">Contact Companies House</a> for anything else, including mistakes in the record.</li>
+          </ul>
+          <p>Companies House decides these requests, and some have a fee. Whoever runs this website can only help with problems using the site itself.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <a class="donate" id="donateLink" target="_blank" rel="noopener" hidden></a>
+      <nav aria-label="Footer">
+        <button type="button" class="link" id="patchNotes" aria-label="Version 1.4.3, see patch notes">V:1.4.3</button>
+        <button type="button" class="link" id="showCookieInfo">Cookie info</button>
+        <button type="button" class="link" id="showYourInfo">Your information</button>
+        <a id="supportLink" target="_blank" rel="noopener" hidden></a>
+      </nav>
+      <p id="copyright"></p>
+    </div>
+  </footer>
+
+  <dialog id="infoDialog" aria-labelledby="infoTitle">
+    <div class="dialog-head"><h2 id="infoTitle"></h2><button type="button" class="secondary" id="infoClose">Close</button></div>
+    <div id="infoBody"></div>
+  </dialog>
+
+  <section id="cookie-banner" class="cookie-banner" aria-label="Cookie choice" hidden>
+    <p>We'd like to use Google Analytics cookies to see how the site is used. You can change your choice from Cookie info.</p>
+    <div><button type="button" class="primary" id="acceptCookies">Accept</button><button type="button" class="primary" id="declineCookies">Decline</button></div>
+  </section>
+  <noscript><p class="wrap">UBO Finder needs JavaScript to look up companies.</p></noscript>
+</body>
+</html>
