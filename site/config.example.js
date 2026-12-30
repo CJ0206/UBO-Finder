@@ -24,6 +24,10 @@ window.UBO_CONFIG = {
   // image is optional. Without it, the label is shown as a button.
   donate: null,
 
+  // Footer of the pop-ups, e.g. { label: 'Powered by Raspberry Pi', image: 'custom/raspberry-pi.svg' }
+  // image is optional. Without this setting, the pop-ups have no footer.
+  poweredBy: null,
+
   // Google Analytics 4 ID, e.g. 'G-XXXXXXXXXX'. Leave empty for no analytics and no cookie banner.
   gaId: '',
 
