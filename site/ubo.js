@@ -12,7 +12,7 @@
 
   const VERSION = '2.1.1';
   // Settings come from config.js, if there is one. See config.example.js.
-  const CONFIG = { siteName: 'UBO Finder', reportLabel: '', owner: '', logo: 'logo.svg', apiBase: '/companies-house-api', support: null, donate: null, poweredBy: null, gaId: '', extraCookies: [], ...(window.UBO_CONFIG || {}) };
+  const CONFIG = { siteName: 'UBO Finder', reportLabel: '', reportUrl: '', owner: '', logo: 'logo.svg', apiBase: '/companies-house-api', support: null, donate: null, poweredBy: null, gaId: '', extraCookies: [], ...(window.UBO_CONFIG || {}) };
   const BASE_URL = CONFIG.apiBase.replace(/\/+$/, ''); // the Nginx proxy that adds the API key
   const GA_ID = CONFIG.gaId;
   const PAGE_SIZE = 100;
@@ -647,7 +647,7 @@
       let blob;
       if (kind === 'pdf') {
         await loadScript('vendor/jspdf.umd.min.js'); await loadScript('vendor/jspdf.plugin.autotable.min.js'); await loadScript('vendor/report-fonts.js');
-        blob = UboExports.buildPdf(r, { fonts: window.UBO_REPORT_FONTS }, { ...CONFIG, logo: await logoForPdf() }).output('blob');
+        blob = UboExports.buildPdf(r, { fonts: window.UBO_REPORT_FONTS }, { ...CONFIG, version: VERSION, logo: await logoForPdf() }).output('blob');
       } else if (kind === 'xlsx') {
         await loadScript('vendor/exceljs.min.js');
         blob = new Blob([await (await UboExports.buildXlsx(r, CONFIG)).xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
