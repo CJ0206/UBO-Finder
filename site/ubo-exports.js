@@ -95,14 +95,14 @@
       y += 8;
     });
 
-    const pages = doc.getNumberOfPages(), logo = brand.logo;
+    const pages = doc.getNumberOfPages(), logo = brand.logo, link = /^https?:/i.test(brand.reportUrl || '') ? brand.reportUrl : '';
     for (let i = 1; i <= pages; i++) {
       doc.setPage(i); doc.setFillColor(0, 0, 0); doc.rect(0, 0, W, 17, 'F');
       if (logo) doc.addImage(logo.data, 'PNG', M, 3.5, 10 * logo.width / logo.height, 10, 'logo', 'FAST');
       font('normal', 9, [255, 255, 255]); doc.text(brand.siteName, W - M, 10, { align: 'right' });
-      font('normal', 8, GREY);
-      doc.text(`Searched on ${stamp(r.searchedAt).replace(' ', ' at ')}`, M, H - 9);
-      doc.text(`${brand.reportLabel ? `${brand.reportLabel}  |  ` : ''}Page ${i} of ${pages}`, W - M, H - 9, { align: 'right' });
+      let x = M; const put = (t, col, url) => { font('normal', 8, col); if (url) doc.textWithLink(t, x, H - 9, { url }); else doc.text(t, x, H - 9); x += doc.getTextWidth(t); };
+      put('Searched using ', GREY); put(fit(brand.reportLabel || brand.siteName, 80), link ? RED : GREY, link); put(` V:${brand.version}`, GREY);
+      doc.text(`${stamp(r.searchedAt).replace(' ', ', ')} | Page ${i} of ${pages}`, W - M, H - 9, { align: 'right' });
     }
     doc.setProperties({ title: `Ownership report: ${r.root.name} (${r.root.number})`, author: brand.siteName });
     return doc;
