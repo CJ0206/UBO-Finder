@@ -2,17 +2,14 @@
 
 The same notes appear on the site when you click the version number. They are kept in `PATCHES` in `site/ubo.js`.
 
-## 1.4.3
+## 2.1.1
 
 - Rebuilt CSV download: one table with a row per owner, including the level, route, outcome and percentage limits.
 - Clearer homepage, with example searches.
 - Explains where the information comes from, why it cannot be hidden here, and how to ask Companies House to limit it.
-
-## 1.4.2
-
 - New footer, with a copyright year that updates itself.
 
-## 1.4.1
+## 2.1.0
 
 - Dark theme is now the default. Choose light with the button at the top.
 - Building societies, mutuals and charities are labelled when their number is from another register.
@@ -22,7 +19,7 @@ The same notes appear on the site when you click the version number. They are ke
 - Royal charter bodies, registered societies, charitable organisations and UK branches explain why no owner is listed.
 - An owner recorded twice is listed once in the summary.
 
-## 1.4.0
+## 2.0.0
 
 - New design, with light and dark themes.
 - Search by company name, and by pressing Enter.
