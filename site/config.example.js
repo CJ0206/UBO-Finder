@@ -5,8 +5,11 @@ window.UBO_CONFIG = {
   // Name shown in the header, browser tab and downloads
   siteName: 'UBO Finder',
 
-  // Short label in the footer of PDF and Excel files, such as your website address
+  // Your name or website, shown in the footer of PDF and Excel files. The PDF uses siteName if this is empty.
   reportLabel: '',
+
+  // Makes that name a link in the PDF footer, e.g. 'https://ubo.example.com/'
+  reportUrl: '',
 
   // Shown after the copyright sign. The year is added automatically.
   owner: '',
