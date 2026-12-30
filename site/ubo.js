@@ -1,4 +1,4 @@
-/* UBO Finder 1.4.3
+/* UBO Finder 2.1.1
  * 1. Clean-up   company numbers, countries, control types
  * 2. API        requests with time limits, retries and paging
  * 3. Tracing    builds one plain "report" object
@@ -10,9 +10,9 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.4.3';
+  const VERSION = '2.1.1';
   // Settings come from config.js, if there is one. See config.example.js.
-  const CONFIG = { siteName: 'UBO Finder', reportLabel: '', owner: '', logo: 'logo.svg', apiBase: '/companies-house-api', support: null, donate: null, gaId: '', extraCookies: [], ...(window.UBO_CONFIG || {}) };
+  const CONFIG = { siteName: 'UBO Finder', reportLabel: '', owner: '', logo: 'logo.svg', apiBase: '/companies-house-api', support: null, donate: null, poweredBy: null, gaId: '', extraCookies: [], ...(window.UBO_CONFIG || {}) };
   const BASE_URL = CONFIG.apiBase.replace(/\/+$/, ''); // the Nginx proxy that adds the API key
   const GA_ID = CONFIG.gaId;
   const PAGE_SIZE = 100;
@@ -660,11 +660,10 @@
   }
 
   const PATCHES = [
-    ['1.4.3', ['Rebuilt CSV download: one table with a row per owner, including the level, route, outcome and percentage limits.', 'Clearer homepage, with example searches.', 'Explains where the information comes from, why it cannot be hidden here, and how to ask Companies House to limit it.']],
-    ['1.4.2', ['New footer, with a copyright year that updates itself.']],
-    ['1.4.1', ['Dark theme is now the default. Choose light with the button at the top.', 'Building societies, mutuals and charities are labelled when their number is from another register.', 'Records holding both a charity number and a company number are traced using the company number.',
+    ['2.1.1', ['Rebuilt CSV download: one table with a row per owner, including the level, route, outcome and percentage limits.', 'Clearer homepage, with example searches.', 'Explains where the information comes from, why it cannot be hidden here, and how to ask Companies House to limit it.', 'New footer, with a copyright year that updates itself.']],
+    ['2.1.0', ['Dark theme is now the default. Choose light with the button at the top.', 'Building societies, mutuals and charities are labelled when their number is from another register.', 'Records holding both a charity number and a company number are traced using the company number.',
       'Names filed as "Example Association(The)" are matched correctly.', 'Past owners no longer link to a company number that may not be theirs.', 'Royal charter bodies, registered societies, charitable organisations and UK branches explain why no owner is listed.', 'An owner recorded twice is listed once in the summary.']],
-    ['1.4.0', ['New design, with light and dark themes.', 'Search by company name, and by pressing Enter.', 'Ownership summary and structure diagram.', 'Excel download, and rebuilt PDF and CSV downloads.',
+    ['2.0.0', ['New design, with light and dark themes.', 'Search by company name, and by pressing Enter.', 'Ownership summary and structure diagram.', 'Excel download, and rebuilt PDF and CSV downloads.',
       'Countries are matched to one standard name, however Companies House recorded them.', 'Company numbers with spaces, labels or missing zeros are now traced, with a name check.', 'Shares, votes and other rights are shown separately.',
       'All owners are loaded, not just the first 25.', 'Protected people, public bodies and overseas entities are labelled.', 'Reasons are given when no owner is listed.', 'Searches can be cancelled, and retry when Companies House is busy.',
       'Fixed a security issue with how names were displayed.', 'Google Analytics now loads only after cookies are accepted.']],
@@ -695,16 +694,21 @@
     ...CONFIG.extraCookies
   ];
 
-  function openInfo(title, ...nodes) {
-    $('infoTitle').textContent = title; $('infoBody').replaceChildren(...nodes);
+  function openInfo(title, body, foot) {
+    $('infoTitle').textContent = title; $('infoBody').replaceChildren(...body);
+    $('infoFoot').replaceChildren(...(foot ? [foot] : [])); $('infoFoot').hidden = !foot;
     if (!$('infoDialog').open) $('infoDialog').showModal();
-    $('infoDialog').scrollTop = 0;
+    $('infoBody').scrollTop = 0;
   }
-  const showPatchNotes = () => openInfo('Patch notes', ...PATCHES.flatMap(([v, list]) => [el('h3', null, v), el('ul', null, list.map(t => el('li', null, t)))]));
-  const showCookieInfo = () => openInfo('Cookie info', el('p', null, 'These are the cookies and browser storage this site can use.'),
+  // Optional footer, set by poweredBy in config.js
+  const powered = () => CONFIG.poweredBy && CONFIG.poweredBy.label ? el('p', { class: 'powered' }, CONFIG.poweredBy.image ? el('img', { src: CONFIG.poweredBy.image, alt: '', height: 40 }) : null, CONFIG.poweredBy.label) : null;
+  const showPatchNotes = () => openInfo('Patch notes', PATCHES.flatMap(([v, list]) => [el('h3', null, v), el('ul', null, list.map(t => el('li', null, t)))]), powered());
+  // Same wording as the homepage, so it can also be read from the results
+  const showYourInfo = () => openInfo('Where the information comes from', [$('yourInfo').querySelector('.info-text').cloneNode(true)], powered());
+  const showCookieInfo = () => openInfo('Cookie info', [el('p', null, 'These are the cookies and browser storage this site can use.'),
     el('table', { class: 'stack' }, headRow(['Name', 'Type', 'What it does', 'How long it lasts']), el('tbody', null, COOKIES.map(c => el('tr', null, el('th', { scope: 'row' }, c[0]), el('td', { 'data-label': 'Type' }, c[1]), el('td', { 'data-label': 'Purpose' }, c[2]), el('td', { 'data-label': 'Lasts' }, c[3]))))),
-    ...(GA_ID ? [el('p', { class: 'note' }, 'To opt out of Google Analytics on every website, use the ', el('a', { href: 'https://tools.google.com/dlpage/gaoptout', target: '_blank', rel: 'noopener' }, 'Google Analytics opt-out add-on'), '.'),
-      el('button', { type: 'button', class: 'primary', id: 'resetCookiePrefs', onclick: () => { setCookie('', 0); clearAnalyticsCookies(); location.reload(); } }, 'Reset cookie choice')] : []));
+    GA_ID ? el('p', { class: 'note' }, 'To opt out of Google Analytics on every website, use the ', el('a', { href: 'https://tools.google.com/dlpage/gaoptout', target: '_blank', rel: 'noopener' }, 'Google Analytics opt-out add-on'), '.') : ''],
+    GA_ID ? el('button', { type: 'button', class: 'primary', id: 'resetCookiePrefs', onclick: () => { setCookie('', 0); clearAnalyticsCookies(); location.reload(); } }, 'Reset cookie choice') : powered());
 
   const setCookie = (value, age) => { document.cookie = `cookies_accepted=${value}; path=/; max-age=${age}; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`; };
   function clearAnalyticsCookies() {
@@ -748,16 +752,20 @@
       report = null; show(); $('companyQuery').value = ''; $('intro').hidden = false; setSearching(false); $('companyQuery').focus();
     });
     $('patchNotes').addEventListener('click', showPatchNotes);
-    // Same wording as the homepage, so it can also be read from the results
-    $('showYourInfo').addEventListener('click', () => openInfo('Where the information comes from', $('yourInfo').querySelector('.info-text').cloneNode(true)));
+    $('showYourInfo').addEventListener('click', showYourInfo);
     $('showCookieInfo').addEventListener('click', showCookieInfo);
-    $('infoClose').addEventListener('click', () => $('infoDialog').close());
-    $('patchNotes').textContent = `V:${VERSION}`;
+    const dialog = $('infoDialog');
+    $('infoClose').addEventListener('click', () => dialog.close());
+    // The box fills the dialog, so a press on the dialog itself is outside it. Both ends are checked so selecting text can't close it.
+    let pressedOutside = false;
+    dialog.addEventListener('pointerdown', e => { pressedOutside = e.target === dialog; });
+    dialog.addEventListener('click', e => { if (pressedOutside && e.target === dialog) dialog.close(); });
+    $('patchNotes').textContent = VERSION;
     $('patchNotes').setAttribute('aria-label', `Version ${VERSION}, see patch notes`);
     applyConfig();
 
     const root = document.documentElement, isDark = () => root.dataset.theme !== 'light'; // dark unless the visitor has chosen light
-    const label = () => { $('themeToggle').textContent = isDark() ? 'Light theme' : 'Dark theme'; };
+    const label = () => $('themeToggle').setAttribute('aria-checked', String(isDark()));
     $('themeToggle').addEventListener('click', () => { root.dataset.theme = isDark() ? 'light' : 'dark'; try { localStorage.setItem('ubo_theme', root.dataset.theme); } catch (e) { /* private browsing */ } label(); });
     label();
 
