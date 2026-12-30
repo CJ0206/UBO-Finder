@@ -7,18 +7,23 @@
   <meta name="description" content="Trace the ownership of any UK company through its parent companies, using Companies House data.">
   <meta name="color-scheme" content="dark light">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <script src="theme.js?v=1.4.3"></script>
-  <link rel="stylesheet" href="style.css?v=1.4.3">
+  <script src="theme.js?v=2.1.1"></script>
+  <link rel="stylesheet" href="style.css?v=2.1.1">
   <script src="config.js" defer></script>
-  <script src="ubo-exports.js?v=1.4.3" defer></script>
-  <script src="ubo.js?v=1.4.3" defer></script>
+  <script src="ubo-exports.js?v=2.1.1" defer></script>
+  <script src="ubo.js?v=2.1.1" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <div class="masthead">
     <header class="wrap topbar">
       <a class="brand" href="./"><img id="brandLogo" src="logo.svg" alt="" height="36"><span id="brandName">UBO Finder</span></a>
-      <button type="button" class="quiet" id="themeToggle">Light theme</button>
+      <button type="button" class="theme-switch" id="themeToggle" role="switch" aria-checked="true" aria-label="Dark theme">
+        <span class="track" aria-hidden="true">
+          <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+          <svg class="moon" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
+        </span>
+      </button>
     </header>
     <div class="wrap hero">
       <div class="hero-main">
@@ -98,9 +103,9 @@
     <div class="wrap">
       <a class="donate" id="donateLink" target="_blank" rel="noopener" hidden></a>
       <nav aria-label="Footer">
-        <button type="button" class="link" id="patchNotes" aria-label="Version 1.4.3, see patch notes">V:1.4.3</button>
-        <button type="button" class="link" id="showCookieInfo">Cookie info</button>
-        <button type="button" class="link" id="showYourInfo">Your information</button>
+        <button type="button" class="link" id="patchNotes" aria-label="Version 2.1.1, see patch notes">2.1.1</button>
+        <button type="button" class="link" id="showCookieInfo">Cookies</button>
+        <button type="button" class="link" id="showYourInfo">Information</button>
         <a id="supportLink" target="_blank" rel="noopener" hidden></a>
       </nav>
       <p id="copyright"></p>
@@ -108,12 +113,15 @@
   </footer>
 
   <dialog id="infoDialog" aria-labelledby="infoTitle">
-    <div class="dialog-head"><h2 id="infoTitle"></h2><button type="button" class="secondary" id="infoClose">Close</button></div>
-    <div id="infoBody"></div>
+    <div class="dialog-box">
+      <header class="dialog-head"><h2 id="infoTitle"></h2><button type="button" class="secondary" id="infoClose">Close</button></header>
+      <div class="dialog-body" id="infoBody" tabindex="0" role="region" aria-labelledby="infoTitle"></div>
+      <footer class="dialog-foot" id="infoFoot"></footer>
+    </div>
   </dialog>
 
   <section id="cookie-banner" class="cookie-banner" aria-label="Cookie choice" hidden>
-    <p>We'd like to use Google Analytics cookies to see how the site is used. You can change your choice from Cookie info.</p>
+    <p>We'd like to use Google Analytics cookies to see how the site is used. You can change your choice from Cookies.</p>
     <div><button type="button" class="primary" id="acceptCookies">Accept</button><button type="button" class="primary" id="declineCookies">Decline</button></div>
   </section>
   <noscript><p class="wrap">UBO Finder needs JavaScript to look up companies.</p></noscript>
